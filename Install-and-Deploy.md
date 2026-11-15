@@ -215,6 +215,8 @@ sudo systemctl restart autoops
 | 多实例部署行为不一致 | 多实例必须显式给同一组 `BASTION_SECRET_KEY` / `BASTION_JWT_SECRET` / `BASTION_FERNET_KEY` |
 | 换 Key / 改 AI 配置不生效 | 配置文件改动要重启进程 |
 
+> 想用容器跑？见 [用 Docker 部署](Docker-Deployment)：宿主只需 Docker，镜像内自动编译前端（WinRM / ComputerUse / RDP 网关在 Linux 容器里不可用）。
+
 > 本页的命令、变量与默认值全部抄自 `README.md` 与 `bastion-backend/README.md`。以 [README](https://github.com/sywdn-001/AutoOps/blob/main/README.md) 与 `bastion-backend/app/config.py` 为准。
 
 ---
@@ -433,6 +435,8 @@ sudo systemctl restart autoops
 | Assets fail after replacing the three keys | New keys cannot decrypt old asset passwords; restore the old keys or re-enter the credentials |
 | Multiple instances behave differently | Set one identical `BASTION_SECRET_KEY` / `BASTION_JWT_SECRET` / `BASTION_FERNET_KEY` for every instance |
 | A new API key or AI setting is ignored | Restart the process after editing the config |
+
+> Prefer containers? See [Docker Deployment](Docker-Deployment): the host only needs Docker and the image builds the frontend itself (WinRM, ComputerUse and the RDP gateway are unavailable inside a Linux container).
 
 > Every command, variable and default on this page is copied from `README.md` and `bastion-backend/README.md`. Treat [README](https://github.com/sywdn-001/AutoOps/blob/main/README.md) and `bastion-backend/app/config.py` as authoritative.
 

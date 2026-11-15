@@ -4,6 +4,7 @@
 
 **起步**
 - [安装与部署](Install-and-Deploy)
+- [用 Docker 部署](Docker-Deployment)
 - [快速上手](Quick-Start)
 - [系统设置与个人设置](Settings)
 
@@ -31,6 +32,7 @@
 
 **Getting started**
 - [Install and Deploy](Install-and-Deploy)
+- [Docker Deployment](Docker-Deployment)
 - [Quick Start](Quick-Start)
 - [Settings](Settings)
 

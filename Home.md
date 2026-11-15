@@ -31,6 +31,7 @@ AutoOps 堡垒机是一个开源的运维堡垒机：把「**谁能连哪台机�
 **起步**
 
 - [安装与部署](Install-and-Deploy) —— 环境要求、开发环境三步起服务、Linux 生产部署、环境变量与命令行参数、systemd、上线自检
+- [用 Docker 部署](Docker-Deployment) —— 一条 Dockerfile 构建 Linux 镜像，宿主机只要 Docker；含能力边界、数据卷、环境变量与排查表
 - [快速上手](Quick-Start) —— 从空库到「连上一台机器并留下审计」的最短路径
 - [系统设置与个人设置](Settings) —— 参数设置、SSH 网关状态、改自己的口令
 
@@ -100,6 +101,7 @@ lives in local files with no external database.
 **Getting started**
 
 - [Install and Deploy](Install-and-Deploy) — requirements, three commands for a dev setup, Linux production deploy, environment variables and CLI flags, systemd, go-live checks
+- [Docker Deployment](Docker-Deployment) — one Dockerfile that builds a Linux image, the host only needs Docker; capability table, data volume, environment variables, troubleshooting
 - [Quick Start](Quick-Start) — the shortest path from an empty database to "connected to a host, with the audit trail written"
 - [System and Account Settings](Settings) — parameters, SSH gateway status, changing your own password
 
