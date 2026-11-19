@@ -6,7 +6,7 @@
 
 仓库自带「一个 Dockerfile 搞定一切」的 Linux 镜像：镜像里用 Node 22 编译前端、用 Python 3.13 跑后端，**宿主机不需要装 Python、Node 或任何依赖**，只要有 Docker。适合随手试用、内网小规模上线、群晖/飞牛等 NAS，以及不想在目标机上装 Python 的场景。
 
-> Windows 上跑 Docker Desktop 必须先切到 **Linux 容器模式**（`docker info --format '{{.OSType}}'` 应为 `linux`）。本仓库的镜像不是 Windows 容器镜像。
+> Windows 上跑 Docker Desktop 必须先切到 **Linux 容器模式**（`docker info --format '{{.OSType}}'` 应为 `linux`）。需要 WinRM / ComputerUse / RDP 网关时改用本文的 **Windows 容器**方案（仓库自带 `Dockerfile.windows`）。
 
 ## 一、能干什么、不能干什么
 
@@ -134,6 +134,49 @@ docker compose up -d            # 用新镜像替换容器，数据卷不动
 
 <a id="english"></a>
 
+# 鐢?Docker 閮ㄧ讲锛圵indows 瀹瑰櫒锛?
+Linux 闀滃儚璺戜笉浜?WinRM 璧勪骇銆丆omputerUse 涓绘満浠ｇ悊鍜?RDP 缃戝叧锛岃繖涓夋牱鍙湁 Windows 瀹瑰櫒闀滃儚鑳戒繚鐣欍€?
+## 鍓嶆彁
+
+- 瀹夸富鏄?Windows 10/11 鎴?Windows Server锛屽凡寮€鍚?`Containers` 鍔熻兘锛圵indows 11 瀹㈡埛绔繕瑕?`Microsoft-Hyper-V`锛夛紝鏀瑰畬閲嶅惎銆?- Docker Desktop 鍒囧埌 **Windows 瀹瑰櫒**锛歚docker info --format '{{.OSType}}'` 搴旇緭鍑?`windows`銆?- Windows 11 瀹㈡埛绔涓?*蹇呴』鐢?process 闅旂**锛岄粯璁?Hyper-V 闅旂浼氭姤 `hcs::CreateComputeSystem ... Invalid Signature`銆?
+## 鏋勫缓
+
+```powershell
+docker build --isolation=process --build-arg BASE_REGISTRY=mcr.m.daocloud.io `
+  -f Dockerfile.windows -t autoops-bastion:windows .
+```
+
+棣栨瑕佷笅杞界害 5GB 鐨?`windows/servercore` 鍩虹闀滃儚锛沗mcr.microsoft.com` 鎱㈡垨涓嶉€氭椂鐢ㄤ笂闈㈢殑闀滃儚婧愬弬鏁般€傚涓?build 涓庡熀纭€闀滃儚涓嶅尮閰嶆椂鍔?`--build-arg BASE_TAG=ltsc2022` 閲嶆柊鏋勫缓銆?
+## 杩愯
+
+```powershell
+docker run -d --name autoops-win --isolation=process `
+  -p 5000:5000 -p 2222:2222 -p 4489:4489 `
+  -v autoops-data:C:\data `
+  autoops-bastion:windows
+```
+
+鎴栬€?`docker compose -f docker-compose.windows.yml up -d --build`锛坄isolation: process` 宸插啓杩?compose锛夈€?
+闀滃儚绾?6GB锛岄娆″惎鍔?20-30 绉掞紱鏁版嵁閮藉湪鍗?`autoops-data`锛堝鍣ㄥ唴 `C:\data\instance`锛夈€傚浠藉嵎鍗冲彲锛屽垹瀹瑰櫒涓嶄涪鏁版嵁銆?
+## 鍜?Linux 闀滃儚鐨勫樊鍒?
+| 鑳藉姏 | Linux 闀滃儚 | Windows 闀滃儚 |
+| --- | --- | --- |
+| Web UI銆佸璁°€佸懡浠?鏂囦欢绛栫暐銆丼SH 璧勪骇 | 鉁?| 鉁?|
+| SSH 缃戝叧 2222 | 鉁?| 鉁?|
+| WinRM 璧勪骇 | 鉂?| 鉁?|
+| ComputerUse 涓绘満浠ｇ悊 | 鉂?| 鉁?|
+| RDP 缃戝叧妯″潡锛坄bastion-rdp-gateway.exe`锛?| 鉂?| 鉁?|
+
+## 鎺掓煡
+
+| 鐜拌薄 | 澶勭悊 |
+| --- | --- |
+| `hcs::CreateComputeSystem ... Invalid Signature` | 鏋勫缓鍜岃繍琛岄兘瑕佸甫 `--isolation=process` |
+| 鎷?`windows/servercore` 鍗′綇 | 鍔?`--build-arg BASE_REGISTRY=mcr.m.daocloud.io` |
+| 瀹瑰櫒璧蜂笉鏉ャ€佹棩蹇楁姤鐗堟湰涓嶅尮閰?| 鍩虹闀滃儚姣斿涓绘柊锛屽姞 `--build-arg BASE_TAG=ltsc2022` 閲嶆瀯寤?|
+| 妯″潡瀹夎鎶?`WinError 3` | 鏃ч暅鍍忕殑闄愬埗锛屾柊鐗堝凡閫€鍖栦负澶嶅埗锛屽崌绾ч暅鍍忓嵆鍙?|
+| 5000 绔彛琚崰鐢?| 鎹㈡槧灏?`-p 5001:5000` |
+
 # Deploy with Docker (Linux containers)
 
 The repository ships a single `Dockerfile` that builds everything: the frontend is compiled inside the image with Node 22, the backend runs on Python 3.13. The host needs **only Docker** — no Python, no Node, no build tools.
@@ -214,3 +257,55 @@ The data volume is untouched. Rebuilding is mandatory after frontend or backend 
 ---
 
 > 相关页面 / Related pages: [Install-and-Deploy](Install-and-Deploy) · [Quick-Start](Quick-Start) · [Upgrade-and-Backup](Upgrade-and-Backup) · [Home](Home)
+# Deploy with Docker (Windows containers)
+
+The Linux image cannot run WinRM assets, the ComputerUse host agent or the RDP gateway. Only the Windows container image keeps those capabilities.
+
+## Prerequisites
+
+- A Windows 10/11 or Windows Server host with the `Containers` feature enabled (Windows 11 client hosts also need `Microsoft-Hyper-V`), then reboot.
+- Docker Desktop switched to **Windows containers**: `docker info --format '{{.OSType}}'` must print `windows`.
+- Windows 11 client hosts **must use process isolation**; the default Hyper-V isolation fails with `hcs::CreateComputeSystem ... Invalid Signature`.
+
+## Build
+
+```powershell
+docker build --isolation=process --build-arg BASE_REGISTRY=mcr.m.daocloud.io `
+  -f Dockerfile.windows -t autoops-bastion:windows .
+```
+
+The first build pulls a ~5 GB `windows/servercore` base image; use the registry argument above when `mcr.microsoft.com` is slow or blocked. If the base image does not match the host build, rebuild with `--build-arg BASE_TAG=ltsc2022`.
+
+## Run
+
+```powershell
+docker run -d --name autoops-win --isolation=process `
+  -p 5000:5000 -p 2222:2222 -p 4489:4489 `
+  -v autoops-data:C:\data `
+  autoops-bastion:windows
+```
+
+Or `docker compose -f docker-compose.windows.yml up -d --build`; `isolation: process` is already set there.
+
+The image is about 6 GB and the first start takes 20-30 seconds. All state lives in the `autoops-data` volume (inside the container: `C:\data\instance`), so back up that volume; removing the container does not lose data.
+
+## Differences from the Linux image
+
+| Capability | Linux image | Windows image |
+| --- | --- | --- |
+| Web UI, audit, command/file policies, SSH assets | 鉁?| 鉁?|
+| SSH gateway on 2222 | 鉁?| 鉁?|
+| WinRM assets | 鉂?| 鉁?|
+| ComputerUse host agent | 鉂?| 鉁?|
+| RDP gateway module (`bastion-rdp-gateway.exe`) | 鉂?| 鉁?|
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `hcs::CreateComputeSystem ... Invalid Signature` | pass `--isolation=process` to both build and run |
+| `windows/servercore` pull stalls | add `--build-arg BASE_REGISTRY=mcr.m.daocloud.io` |
+| Container exits, logs complain about version mismatch | base image is newer than the host; rebuild with `--build-arg BASE_TAG=ltsc2022` |
+| Module install fails with `WinError 3` | fixed in the current image (rename falls back to copy); update the image |
+| Port 5000 busy | map another port, e.g. `-p 5001:5000` |
+
