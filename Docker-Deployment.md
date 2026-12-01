@@ -134,20 +134,29 @@ docker compose up -d            # 用新镜像替换容器，数据卷不动
 
 <a id="english"></a>
 
-# 鐢?Docker 閮ㄧ讲锛圵indows 瀹瑰櫒锛?
-Linux 闀滃儚璺戜笉浜?WinRM 璧勪骇銆丆omputerUse 涓绘満浠ｇ悊鍜?RDP 缃戝叧锛岃繖涓夋牱鍙湁 Windows 瀹瑰櫒闀滃儚鑳戒繚鐣欍€?
-## 鍓嶆彁
+# 用 Docker 部署（Windows 容器）
 
-- 瀹夸富鏄?Windows 10/11 鎴?Windows Server锛屽凡寮€鍚?`Containers` 鍔熻兘锛圵indows 11 瀹㈡埛绔繕瑕?`Microsoft-Hyper-V`锛夛紝鏀瑰畬閲嶅惎銆?- Docker Desktop 鍒囧埌 **Windows 瀹瑰櫒**锛歚docker info --format '{{.OSType}}'` 搴旇緭鍑?`windows`銆?- Windows 11 瀹㈡埛绔涓?*蹇呴』鐢?process 闅旂**锛岄粯璁?Hyper-V 闅旂浼氭姤 `hcs::CreateComputeSystem ... Invalid Signature`銆?
-## 鏋勫缓
+Linux 镜像跑不了 WinRM 资产、ComputerUse 主机代理和 RDP 网关；需要这三样时用本页的 Windows 容器方案（仓库自带 `Dockerfile.windows` + `docker-compose.windows.yml`），Windows 专属能力全部保留。
+
+## 前提
+
+- 宿主是 Windows 10/11 或 Windows Server，已启用 `Containers` 功能（Windows 11 客户端还要 `Microsoft-Hyper-V`），改完重启。
+- Docker Desktop 切到 **Windows 容器**：`docker info --format '{{.OSType}}'` 应输出 `windows`。
+- Windows 11 客户端宿主**必须用 process 隔离**，默认 Hyper-V 隔离会报 `hcs::CreateComputeSystem ... Invalid Signature`。
+- 首次只拉一个约 **5.6GB** 的 `windows/servercore:ltsc2025` 基础镜像；Node 与 Python 在构建期分别从 nodejs.org 和 python.org 下载，构建不访问 Docker Hub。构建完成后镜像约 **6GB**。
+
+## 构建
 
 ```powershell
 docker build --isolation=process --build-arg BASE_REGISTRY=mcr.m.daocloud.io `
   -f Dockerfile.windows -t autoops-bastion:windows .
 ```
 
-棣栨瑕佷笅杞界害 5GB 鐨?`windows/servercore` 鍩虹闀滃儚锛沗mcr.microsoft.com` 鎱㈡垨涓嶉€氭椂鐢ㄤ笂闈㈢殑闀滃儚婧愬弬鏁般€傚涓?build 涓庡熀纭€闀滃儚涓嶅尮閰嶆椂鍔?`--build-arg BASE_TAG=ltsc2022` 閲嶆柊鏋勫缓銆?
-## 杩愯
+`mcr.microsoft.com` 慢或不通时用上面的镜像源参数；宿主 build 与基础镜像不匹配时加 `--build-arg BASE_TAG=ltsc2022` 重新构建。
+
+已在 Windows 11 25H2 + Docker Desktop 4.99（process 隔离）上实测：容器 25 秒进入 `Up (healthy)`，`/api/health` 返回 200、admin 登录正常、SSH 网关 2222 正常、扩展模块可从仓库根的包安装、RDP 网关模块启动后 4489 可从宿主连入、Web UI 正常。
+
+## 运行
 
 ```powershell
 docker run -d --name autoops-win --isolation=process `
@@ -156,26 +165,30 @@ docker run -d --name autoops-win --isolation=process `
   autoops-bastion:windows
 ```
 
-鎴栬€?`docker compose -f docker-compose.windows.yml up -d --build`锛坄isolation: process` 宸插啓杩?compose锛夈€?
-闀滃儚绾?6GB锛岄娆″惎鍔?20-30 绉掞紱鏁版嵁閮藉湪鍗?`autoops-data`锛堝鍣ㄥ唴 `C:\data\instance`锛夈€傚浠藉嵎鍗冲彲锛屽垹瀹瑰櫒涓嶄涪鏁版嵁銆?
-## 鍜?Linux 闀滃儚鐨勫樊鍒?
-| 鑳藉姏 | Linux 闀滃儚 | Windows 闀滃儚 |
+或者 `docker compose -f docker-compose.windows.yml up -d --build`（`isolation: process` 已写进 compose）。
+
+镜像约 6GB，首次启动 20-30 秒；数据都在卷 `autoops-data`（容器内 `C:\data\instance`）。备份卷即可，删容器不丢数据。
+
+## 和 Linux 镜像的差别
+
+| 能力 | Linux 镜像 | Windows 镜像 |
 | --- | --- | --- |
-| Web UI銆佸璁°€佸懡浠?鏂囦欢绛栫暐銆丼SH 璧勪骇 | 鉁?| 鉁?|
-| SSH 缃戝叧 2222 | 鉁?| 鉁?|
-| WinRM 璧勪骇 | 鉂?| 鉁?|
-| ComputerUse 涓绘満浠ｇ悊 | 鉂?| 鉁?|
-| RDP 缃戝叧妯″潡锛坄bastion-rdp-gateway.exe`锛?| 鉂?| 鉁?|
+| Web UI、审计、命令/文件策略、SSH 资产 | ✅ | ✅ |
+| SSH 网关 2222 | ✅ | ✅ |
+| WinRM 资产 | ❌ | ✅ |
+| ComputerUse 主机代理 | ❌ | ✅ |
+| RDP 网关模块（`bastion-rdp-gateway.exe`） | ❌ | ✅ |
 
-## 鎺掓煡
+## 排查
 
-| 鐜拌薄 | 澶勭悊 |
+| 现象 | 处理 |
 | --- | --- |
-| `hcs::CreateComputeSystem ... Invalid Signature` | 鏋勫缓鍜岃繍琛岄兘瑕佸甫 `--isolation=process` |
-| 鎷?`windows/servercore` 鍗′綇 | 鍔?`--build-arg BASE_REGISTRY=mcr.m.daocloud.io` |
-| 瀹瑰櫒璧蜂笉鏉ャ€佹棩蹇楁姤鐗堟湰涓嶅尮閰?| 鍩虹闀滃儚姣斿涓绘柊锛屽姞 `--build-arg BASE_TAG=ltsc2022` 閲嶆瀯寤?|
-| 妯″潡瀹夎鎶?`WinError 3` | 鏃ч暅鍍忕殑闄愬埗锛屾柊鐗堝凡閫€鍖栦负澶嶅埗锛屽崌绾ч暅鍍忓嵆鍙?|
-| 5000 绔彛琚崰鐢?| 鎹㈡槧灏?`-p 5001:5000` |
+| `hcs::CreateComputeSystem ... Invalid Signature` | 构建和运行都要带 `--isolation=process` |
+| 拉 `windows/servercore` 卡住 | 加 `--build-arg BASE_REGISTRY=mcr.m.daocloud.io` |
+| 容器起不来、日志报版本不匹配 | 基础镜像比宿主新，加 `--build-arg BASE_TAG=ltsc2022` 重构建 |
+| 命名卷上装模块报 500（日志有 `WinError 3`） | 旧镜像 `os.replace` 在命名卷上失败，新镜像已退化为复制（`store.replace_tree` / `_write_json_atomic`），重建镜像即可 |
+| 5000 端口被占用 | 换映射 `-p 5001:5000` |
+
 
 # Deploy with Docker (Linux containers)
 
@@ -259,13 +272,14 @@ The data volume is untouched. Rebuilding is mandatory after frontend or backend 
 > 相关页面 / Related pages: [Install-and-Deploy](Install-and-Deploy) · [Quick-Start](Quick-Start) · [Upgrade-and-Backup](Upgrade-and-Backup) · [Home](Home)
 # Deploy with Docker (Windows containers)
 
-The Linux image cannot run WinRM assets, the ComputerUse host agent or the RDP gateway. Only the Windows container image keeps those capabilities.
+The Linux image cannot run WinRM assets, the ComputerUse host agent or the RDP gateway. Use the Windows container variant (`Dockerfile.windows` + `docker-compose.windows.yml`) when you need those Windows-only capabilities.
 
 ## Prerequisites
 
 - A Windows 10/11 or Windows Server host with the `Containers` feature enabled (Windows 11 client hosts also need `Microsoft-Hyper-V`), then reboot.
 - Docker Desktop switched to **Windows containers**: `docker info --format '{{.OSType}}'` must print `windows`.
 - Windows 11 client hosts **must use process isolation**; the default Hyper-V isolation fails with `hcs::CreateComputeSystem ... Invalid Signature`.
+- The first build pulls a single ~**5.6 GB** `windows/servercore:ltsc2025` base image. Node and Python are downloaded from nodejs.org and python.org during the build, so Docker Hub is never touched. The finished image is about **6 GB**.
 
 ## Build
 
@@ -274,9 +288,9 @@ docker build --isolation=process --build-arg BASE_REGISTRY=mcr.m.daocloud.io `
   -f Dockerfile.windows -t autoops-bastion:windows .
 ```
 
-The first build pulls a single ~5.6 GB `windows/servercore` base image; Node and Python come from nodejs.org and python.org during the build, so Docker Hub is never touched. Use the registry argument above when `mcr.microsoft.com` is slow or blocked. If the base image does not match the host build, rebuild with `--build-arg BASE_TAG=ltsc2022`.
+Use the registry argument above when `mcr.microsoft.com` is slow or blocked; rebuild with `--build-arg BASE_TAG=ltsc2022` when the base image does not match the host build.
 
-Verified on Windows 11 25H2 with Docker Desktop 4.99 under process isolation: the container reaches `Up (healthy)` in 25 seconds, `/api/health` returns 200, the admin login works, the SSH gateway listens on 2222, extension modules install from the repo-root packages, and once the RDP gateway module is started port 4489 is reachable from the host.
+Verified on Windows 11 25H2 with Docker Desktop 4.99 under process isolation: the container reaches `Up (healthy)` in 25 seconds, `/api/health` returns 200, the admin login works, the SSH gateway listens on 2222, extension modules install from the repo-root packages, once the RDP gateway module is started port 4489 is reachable from the host, and the web UI renders normally.
 
 ## Run
 
@@ -289,17 +303,17 @@ docker run -d --name autoops-win --isolation=process `
 
 Or `docker compose -f docker-compose.windows.yml up -d --build`; `isolation: process` is already set there.
 
-The image is about 6 GB (5.97 GB measured) and the first start takes 20-30 seconds. All state lives in the `autoops-data` volume (inside the container: `C:\data\instance`), so back up that volume; removing the container does not lose data.
+The image is about 6 GB and the first start takes 20-30 seconds. All state lives in the `autoops-data` volume (inside the container: `C:\data\instance`), so back up that volume; removing the container does not lose data.
 
 ## Differences from the Linux image
 
 | Capability | Linux image | Windows image |
 | --- | --- | --- |
-| Web UI, audit, command/file policies, SSH assets | 鉁?| 鉁?|
-| SSH gateway on 2222 | 鉁?| 鉁?|
-| WinRM assets | 鉂?| 鉁?|
-| ComputerUse host agent | 鉂?| 鉁?|
-| RDP gateway module (`bastion-rdp-gateway.exe`) | 鉂?| 鉁?|
+| Web UI, audit, command/file policies, SSH assets | ✅ | ✅ |
+| SSH gateway on 2222 | ✅ | ✅ |
+| WinRM assets | ❌ | ✅ |
+| ComputerUse host agent | ❌ | ✅ |
+| RDP gateway module (`bastion-rdp-gateway.exe`) | ❌ | ✅ |
 
 ## Troubleshooting
 
@@ -308,6 +322,5 @@ The image is about 6 GB (5.97 GB measured) and the first start takes 20-30 secon
 | `hcs::CreateComputeSystem ... Invalid Signature` | pass `--isolation=process` to both build and run |
 | `windows/servercore` pull stalls | add `--build-arg BASE_REGISTRY=mcr.m.daocloud.io` |
 | Container exits, logs complain about version mismatch | base image is newer than the host; rebuild with `--build-arg BASE_TAG=ltsc2022` |
-| Module install fails with `WinError 3` | fixed in the current image (rename falls back to copy); update the image |
+| Module install returns 500 with `WinError 3` on a named volume | old images fail at `os.replace` there; the current image falls back to copy (`store.replace_tree` / `_write_json_atomic`), so just rebuild |
 | Port 5000 busy | map another port, e.g. `-p 5001:5000` |
-
