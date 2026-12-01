@@ -274,7 +274,9 @@ docker build --isolation=process --build-arg BASE_REGISTRY=mcr.m.daocloud.io `
   -f Dockerfile.windows -t autoops-bastion:windows .
 ```
 
-The first build pulls a ~5 GB `windows/servercore` base image; use the registry argument above when `mcr.microsoft.com` is slow or blocked. If the base image does not match the host build, rebuild with `--build-arg BASE_TAG=ltsc2022`.
+The first build pulls a single ~5.6 GB `windows/servercore` base image; Node and Python come from nodejs.org and python.org during the build, so Docker Hub is never touched. Use the registry argument above when `mcr.microsoft.com` is slow or blocked. If the base image does not match the host build, rebuild with `--build-arg BASE_TAG=ltsc2022`.
+
+Verified on Windows 11 25H2 with Docker Desktop 4.99 under process isolation: the container reaches `Up (healthy)` in 25 seconds, `/api/health` returns 200, the admin login works, the SSH gateway listens on 2222, extension modules install from the repo-root packages, and once the RDP gateway module is started port 4489 is reachable from the host.
 
 ## Run
 
@@ -287,7 +289,7 @@ docker run -d --name autoops-win --isolation=process `
 
 Or `docker compose -f docker-compose.windows.yml up -d --build`; `isolation: process` is already set there.
 
-The image is about 6 GB and the first start takes 20-30 seconds. All state lives in the `autoops-data` volume (inside the container: `C:\data\instance`), so back up that volume; removing the container does not lose data.
+The image is about 6 GB (5.97 GB measured) and the first start takes 20-30 seconds. All state lives in the `autoops-data` volume (inside the container: `C:\data\instance`), so back up that volume; removing the container does not lose data.
 
 ## Differences from the Linux image
 
